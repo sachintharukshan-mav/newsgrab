@@ -16,7 +16,7 @@ import { Article, Category, Language } from '@/lib/types';
 import { getCloudflareEnv } from '@/lib/cloudflare';
 import { synthesizeWithWorkersAi, getCachedBrief as getWorkersAiCachedBrief, getDailyAiUsage } from '@/lib/workers-ai-synthesizer';
 
-export const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes in memory (matches 15m cron cadence, cuts KV JSON.parse calls by 80%)
+export const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes in memory (matches 15m cron cadence, cuts KV JSON.parse calls)
 export const MAX_CACHED_ARTICLES = 250; // Keep KV payload ~280KB instead of 2.5MB to stay well under 10ms Worker CPU limit
 
 const langCaches: Record<Language, { articles: Article[]; timestamp: number }> = {
@@ -366,15 +366,16 @@ export async function getAggregatedArticles(
       }
     }
 
-    // Merge with existing articles in KV to maintain a rolling 30-day window (up to 500 articles)
+    // Merge with existing articles in KV to maintain a rolling 30-day window (up to 250 articles)
     let mergedArticles = deduplicatedLiveItems;
     let hasNewArticles = true;
+    let existingById: Map<string, Article> | null = null;
 
     if (env?.NEWS_CACHE) {
       try {
         const existingKv = (await env.NEWS_CACHE.get(`articles:${lang}`, 'json')) as Article[] | null;
         if (Array.isArray(existingKv) && existingKv.length > 0) {
-          const existingById = new Map(existingKv.map((a: Article) => [a.id, a]));
+          existingById = new Map(existingKv.map((a: Article) => [a.id, a]));
           for (const item of deduplicatedLiveItems) {
             const prev = existingById.get(item.id);
             if (prev?.brief && !item.brief) {
@@ -430,7 +431,12 @@ export async function getAggregatedArticles(
     }
 
     if (deduplicatedLiveItems.length > 0 && hasNewArticles) {
-      await upsertArticlesToD1(deduplicatedLiveItems, lang);
+      const itemsToPersistInD1 = existingById
+        ? deduplicatedLiveItems.filter((item) => !existingById!.has(item.id))
+        : deduplicatedLiveItems;
+      if (itemsToPersistInD1.length > 0) {
+        await upsertArticlesToD1(itemsToPersistInD1, lang);
+      }
     }
 
     return resultArticles;

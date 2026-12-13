@@ -65,6 +65,7 @@ export const PowerCutBanner: React.FC = () => {
         <div className="flex items-center gap-3 shrink-0">
           <Link
             href={`${langPrefix}/powercut`}
+            prefetch={false}
             className="inline-flex items-center gap-1 font-bold text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-4 decoration-[var(--border-line)] hover:decoration-current transition-colors text-[11px] sm:text-xs"
           >
             <span>Interactive Map & Times</span>

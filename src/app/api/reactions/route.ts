@@ -31,7 +31,14 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      return NextResponse.json({ success: true, counts: countsMap, storage: 'd1' });
+      return NextResponse.json(
+        { success: true, counts: countsMap, storage: 'd1' },
+        {
+          headers: {
+            'Cache-Control': 'public, max-age=15, s-maxage=60, stale-while-revalidate=180',
+          },
+        }
+      );
     } catch (err) {
       console.warn('D1 reactions fetch fallback:', err);
     }

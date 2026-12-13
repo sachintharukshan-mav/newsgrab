@@ -289,7 +289,7 @@ export const HubViewContainer: React.FC<HubViewContainerProps> = ({
         >
           {/* Breadcrumb Trail */}
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs font-mono text-[var(--text-muted)] flex-wrap">
-            <Link href={`/${langSuffix}`} className="hover:text-[var(--text-main)] transition-colors">
+            <Link href={`/${langSuffix}`} prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
               {currentLang === 'si' ? 'මුල් පිටුව' : currentLang === 'ta' ? 'முகப்பு' : 'Front Page'}
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-[var(--text-faint)]" />
@@ -297,6 +297,7 @@ export const HubViewContainer: React.FC<HubViewContainerProps> = ({
               <>
                 <Link
                   href={`/category/${parentSection.slug}${langSuffix}`}
+                  prefetch={false}
                   className="hover:text-[var(--text-main)] transition-colors"
                 >
                   {parentSection.title[currentLang]}
@@ -463,6 +464,7 @@ export const HubViewContainer: React.FC<HubViewContainerProps> = ({
                 <Link
                   key={sec.slug}
                   href={`/category/${sec.slug}${langSuffix}`}
+                  prefetch={false}
                   className={`px-3 py-1.5 text-xs font-mono rounded border transition-colors ${
                     hubType === 'category' && sectionHub?.slug === sec.slug
                       ? 'bg-[var(--text-main)] text-[var(--bg-page)] border-[var(--text-main)] font-bold'
@@ -491,6 +493,7 @@ export const HubViewContainer: React.FC<HubViewContainerProps> = ({
                 <Link
                   key={top.slug}
                   href={`/topic/${top.slug}${langSuffix}`}
+                  prefetch={false}
                   className={`px-3 py-1.5 text-xs font-mono rounded border transition-colors ${
                     hubType === 'topic' && topicHub?.slug === top.slug
                       ? 'bg-[var(--text-main)] text-[var(--bg-page)] border-[var(--text-main)] font-bold'
@@ -532,19 +535,19 @@ export const HubViewContainer: React.FC<HubViewContainerProps> = ({
             &copy; {new Date().getFullYear()} LANKA DISPATCH Media Network. All wire stories remain the copyright of their respective publishers.
           </div>
           <div className="flex items-center gap-4 flex-wrap">
-            <Link href={`/${langSuffix}`} className="hover:text-[var(--text-main)] transition-colors">
+            <Link href={`/${langSuffix}`} prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
               Front Page
             </Link>
             <span>•</span>
-            <Link href="/about" className="hover:text-[var(--text-main)] transition-colors">
+            <Link href="/about" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
               About &amp; Editorial Policy
             </Link>
             <span>•</span>
-            <Link href="/privacy" className="hover:text-[var(--text-main)] transition-colors">
+            <Link href="/privacy" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
               Privacy
             </Link>
             <span>•</span>
-            <Link href="/terms" className="hover:text-[var(--text-main)] transition-colors">
+            <Link href="/terms" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
               Terms
             </Link>
           </div>

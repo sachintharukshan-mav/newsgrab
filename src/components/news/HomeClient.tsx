@@ -682,6 +682,7 @@ export default function HomeClient({
             <div className="space-y-3">
               <Link
                 href="/"
+                prefetch={false}
                 onClick={handleLogoClick}
                 className="inline-block group cursor-pointer transition-opacity hover:opacity-90"
                 title="LANKA DISPATCH Front Page"
@@ -730,22 +731,22 @@ export default function HomeClient({
               </div>
               <ul className="space-y-1.5 text-[var(--text-muted)]">
                 <li id="editorial-policy">
-                  <Link href="/about#editorial-policy" className="hover:text-[var(--text-main)] transition-colors">
+                  <Link href="/about#editorial-policy" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
                     <span className="text-[var(--text-main)] font-semibold underline underline-offset-2">Editorial Policy:</span> Direct original attribution &amp; fair use wire reporting.
                   </Link>
                 </li>
                 <li id="corrections-policy">
-                  <Link href="/about#corrections-policy" className="hover:text-[var(--text-main)] transition-colors">
+                  <Link href="/about#corrections-policy" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
                     <span className="text-[var(--text-main)] font-semibold underline underline-offset-2">Corrections:</span> Updates reflect publisher modifications immediately.
                   </Link>
                 </li>
                 <li id="ethics-policy">
-                  <Link href="/about#ethics-policy" className="hover:text-[var(--text-main)] transition-colors">
+                  <Link href="/about#ethics-policy" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
                     <span className="text-[var(--text-main)] font-semibold underline underline-offset-2">Ethics &amp; Masthead:</span> Non-partisan, impartial multi-source perspective indexing.
                   </Link>
                 </li>
                 <li id="diversity-policy">
-                  <Link href="/about#diversity-policy" className="hover:text-[var(--text-main)] transition-colors">
+                  <Link href="/about#diversity-policy" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
                     <span className="text-[var(--text-main)] font-semibold underline underline-offset-2">Diversity:</span> Unbiased trilingual coverage (සිංහල · தமிழ் · English).
                   </Link>
                 </li>
@@ -763,7 +764,7 @@ export default function HomeClient({
                 <li>Advertising &amp; SSPs: <span className="text-[var(--text-main)]">advertising@lankadispatch.com</span></li>
                 <li>Press Releases: <span className="text-[var(--text-main)]">wire@lankadispatch.com</span></li>
                 <li>Legal &amp; Grievances: <span className="text-[var(--text-main)]">legal@lankadispatch.com</span></li>
-                <li>Compliance: <Link href="/about" className="text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-2">About Us</Link> · <Link href="/privacy" className="text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-2">Privacy Policy</Link> · <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('newsgrab:open-cookie-consent'))} className="text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-2 cursor-pointer">Cookie Preferences</button> · <Link href="/terms" className="text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-2">Terms</Link> · <a href="/ads.txt" className="text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-2">ads.txt</a></li>
+                <li>Compliance: <Link href="/about" prefetch={false} className="text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-2">About Us</Link> · <Link href="/privacy" prefetch={false} className="text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-2">Privacy Policy</Link> · <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('newsgrab:open-cookie-consent'))} className="text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-2 cursor-pointer">Cookie Preferences</button> · <Link href="/terms" prefetch={false} className="text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-2">Terms</Link> · <a href="/ads.txt" className="text-[var(--text-main)] hover:text-[var(--accent-crimson)] underline underline-offset-2">ads.txt</a></li>
                 <li className="pt-1 text-[10px] text-emerald-500 dark:text-emerald-400">● 24/7 Automated Ingestion Active</li>
               </ul>
             </div>
@@ -779,6 +780,7 @@ export default function HomeClient({
                 <Link
                   key={sec.slug}
                   href={`${currentLang === 'si' ? '/si' : currentLang === 'ta' ? '/ta' : ''}/category/${sec.slug}`}
+                  prefetch={false}
                   className="text-[var(--text-muted)] hover:text-[var(--text-main)] underline-offset-2 hover:underline transition-colors"
                 >
                   {sec.title[currentLang]}
@@ -793,6 +795,7 @@ export default function HomeClient({
                 <Link
                   key={top.slug}
                   href={`${currentLang === 'si' ? '/si' : currentLang === 'ta' ? '/ta' : ''}/topic/${top.slug}`}
+                  prefetch={false}
                   className="text-[var(--text-muted)] hover:text-[var(--text-main)] underline-offset-2 hover:underline transition-colors"
                 >
                   {top.shortLabel[currentLang]}
@@ -805,24 +808,28 @@ export default function HomeClient({
               </span>
               <Link
                 href="/guides/sri-lanka-personal-income-tax-guide-2025"
+                prefetch={false}
                 className="text-[var(--text-muted)] hover:text-blue-500 underline-offset-2 hover:underline transition-colors"
               >
                 Sri Lanka Personal Income Tax &amp; APIT Slabs 2025/2026 Guide
               </Link>
               <Link
                 href="/guides/sri-lanka-fuel-pricing-formula-explained"
+                prefetch={false}
                 className="text-[var(--text-muted)] hover:text-emerald-500 underline-offset-2 hover:underline transition-colors"
               >
                 Sri Lanka Fuel Pricing Formula Explained (Platts to Pump)
               </Link>
               <Link
                 href="/guides/sri-lanka-epf-etf-contribution-guide"
+                prefetch={false}
                 className="text-[var(--text-muted)] hover:text-amber-500 underline-offset-2 hover:underline transition-colors"
               >
                 EPF &amp; ETF Sri Lanka 23% Contribution Guide
               </Link>
               <Link
                 href="/guides"
+                prefetch={false}
                 className="text-rose-500 font-semibold underline-offset-2 hover:underline transition-colors"
               >
                 All Special Reports &rarr;
@@ -834,30 +841,35 @@ export default function HomeClient({
               </span>
               <Link
                 href="/calculators/sri-lanka-salary-tax-calculator"
+                prefetch={false}
                 className="text-[var(--text-muted)] hover:text-blue-500 underline-offset-2 hover:underline transition-colors font-semibold"
               >
                 Sri Lanka Salary &amp; APIT Tax Calculator (2025/2026)
               </Link>
               <Link
                 href="/markets/usd-to-lkr-rate-today"
+                prefetch={false}
                 className="text-[var(--text-muted)] hover:text-rose-500 underline-offset-2 hover:underline transition-colors"
               >
                 USD to LKR Exchange Rates Today
               </Link>
               <Link
                 href="/markets/gold-price-sri-lanka-today"
+                prefetch={false}
                 className="text-[var(--text-muted)] hover:text-amber-500 underline-offset-2 hover:underline transition-colors"
               >
                 Sri Lanka Gold Price Today (24K &amp; 22K)
               </Link>
               <Link
                 href="/utility/fuel-and-power-sri-lanka"
+                prefetch={false}
                 className="text-[var(--text-muted)] hover:text-emerald-500 underline-offset-2 hover:underline transition-colors"
               >
                 Sri Lanka Fuel Prices Today (CPC / LIOC)
               </Link>
               <Link
                 href="/powercut"
+                prefetch={false}
                 className="text-[var(--text-muted)] hover:text-amber-500 underline-offset-2 hover:underline transition-colors"
               >
                 CEB Power Cut Schedule Map
@@ -870,11 +882,11 @@ export default function HomeClient({
               &copy; {new Date().getFullYear()} LANKA DISPATCH Media Network. All wire stories and original reporting remain the copyright of their respective publishers.
             </div>
             <div className="flex items-center gap-4">
-              <Link href="/about" className="hover:text-[var(--text-main)] transition-colors">About</Link>
+              <Link href="/about" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">About</Link>
               <span>•</span>
-              <Link href="/contact" className="hover:text-[var(--text-main)] transition-colors font-semibold text-rose-500">Contact</Link>
+              <Link href="/contact" prefetch={false} className="hover:text-[var(--text-main)] transition-colors font-semibold text-rose-500">Contact</Link>
               <span>•</span>
-              <Link href="/privacy" className="hover:text-[var(--text-main)] transition-colors">Privacy</Link>
+              <Link href="/privacy" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">Privacy</Link>
               <span>•</span>
               <button
                 type="button"
@@ -884,7 +896,7 @@ export default function HomeClient({
                 Cookie Preferences
               </button>
               <span>•</span>
-              <Link href="/terms" className="hover:text-[var(--text-main)] transition-colors">Terms</Link>
+              <Link href="/terms" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">Terms</Link>
               <span>•</span>
               <a href="/ads.txt" className="hover:text-[var(--text-main)] transition-colors">ads.txt</a>
               <span>•</span>

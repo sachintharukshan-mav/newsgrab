@@ -69,6 +69,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
                 <Link
                   key={cat}
                   href={href}
+                  prefetch={false}
                   onClick={(e) => {
                     if (
                       onSelectCategory &&
@@ -171,6 +172,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
             <Link
               key={topic.slug}
               href={href}
+              prefetch={false}
               onClick={(e) => {
                 if (
                   onSelectTopic &&

@@ -12,8 +12,13 @@ export default {
     const pathname = url.pathname;
     const ua = request.headers.get('user-agent') || '';
 
-    // 1.5 Block aggressive non-search AI scrapers that exhaust Free-tier Worker CPU (always keep robots.txt readable)
-    if (pathname !== '/robots.txt' && /ClaudeBot|KeenableBot|Reflectionbot|Bytespider|CCBot/i.test(ua)) {
+    // 1.5 Block aggressive non-search AI/SEO scrapers & empty-UA bots before SSR runs (always keep robots.txt readable)
+    const isBlockedScraper =
+      !ua.trim() ||
+      /ClaudeBot|anthropic-ai|KeenableBot|Reflectionbot|Bytespider|CCBot|meta-webindexer|AhrefsBot|ExaSearchBot|SemrushBot|MJ12bot|DotBot/i.test(
+        ua
+      );
+    if (pathname !== '/robots.txt' && isBlockedScraper) {
       return new Response('Forbidden by robots.txt policy', {
         status: 403,
         headers: {
@@ -25,7 +30,7 @@ export default {
 
     // 2. Bypass cache for AI generation, internal cron, and authenticated requests
     // (Note: POST/PATCH/DELETE mutations to /api/metrics, /api/comments, /api/reactions are already bypassed in step 1,
-    // allowing GET reads to be safely edge-cached for 60s to protect D1 and Worker CPU from crawler bursts)
+    // allowing GET reads to be safely edge-cached to protect D1 and Worker CPU from crawler bursts)
     if (
       request.headers.get('authorization') ||
       pathname.startsWith('/api/synthesize') ||
@@ -39,23 +44,45 @@ export default {
       return openNextWorker.fetch(request, env, ctx);
     }
 
-    // 3. Next.js App Router RSC handling:
-    // Client-side router transitions send 'rsc: 1' or 'next-router-prefetch'.
-    // To prevent serving RSC payloads to direct browser visits or HTML to client transitions,
-    // we use a discriminator query parameter on the edge cache key.
+    // 3. Next.js App Router RSC handling & clean normalized edge cache key:
+    // Client-side router transitions send 'rsc: 1' or prefetch headers.
+    // Strip volatile campaign query params & unrelated headers (Cookie, User-Agent, next-router-state-tree)
+    // so visitors and bots share one edge cache entry instead of triggering fresh SSR per request.
     const isRsc = request.headers.get('rsc') === '1';
     const isPrefetch = request.headers.has('next-router-prefetch');
+    const isSegmentPrefetch = request.headers.has('next-router-segment-prefetch');
 
-    let cacheKeyUrl = request.url;
-    if (isRsc || isPrefetch) {
-      const u = new URL(request.url);
-      if (isRsc) u.searchParams.set('__cf_rsc', '1');
-      if (isPrefetch) u.searchParams.set('__cf_pre', '1');
-      cacheKeyUrl = u.toString();
+    const keyUrl = new URL(request.url);
+    for (const trackingParam of [
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'utm_term',
+      'utm_content',
+      'fbclid',
+      'gclid',
+      'mc_cid',
+      'mc_eid',
+      '__cf_chl_tk',
+    ]) {
+      keyUrl.searchParams.delete(trackingParam);
     }
-    const cacheKey = new Request(cacheKeyUrl, {
+    if (isRsc) keyUrl.searchParams.set('__cf_rsc', '1');
+    if (isPrefetch) keyUrl.searchParams.set('__cf_pre', '1');
+    if (isSegmentPrefetch) keyUrl.searchParams.set('__cf_seg', '1');
+
+    const cacheKeyHeaders = new Headers();
+    if (isRsc) cacheKeyHeaders.set('rsc', '1');
+    if (isPrefetch) {
+      cacheKeyHeaders.set('next-router-prefetch', request.headers.get('next-router-prefetch') || '1');
+    }
+    if (isSegmentPrefetch) {
+      cacheKeyHeaders.set('next-router-segment-prefetch', request.headers.get('next-router-segment-prefetch') || '1');
+    }
+
+    const cacheKey = new Request(keyUrl.toString(), {
       method: request.method,
-      headers: request.headers
+      headers: cacheKeyHeaders,
     });
 
     // 4. Check Edge Cache
@@ -67,7 +94,7 @@ export default {
         return new Response(cached.body, {
           status: cached.status,
           statusText: cached.statusText,
-          headers: hitHeaders
+          headers: hitHeaders,
         });
       }
     } catch (cacheErr) {
@@ -77,57 +104,78 @@ export default {
     // 5. Cache Miss: Execute OpenNext Worker
     const response = await openNextWorker.fetch(request, env, ctx);
 
-    // 6. Cache 200 OK responses without Set-Cookie
+    // 6. Cache 200 OK (and short-TTL 404) GET responses without Set-Cookie
     if (
-      response.status === 200 &&
+      (response.status === 200 || response.status === 404) &&
       !response.headers.get('set-cookie') &&
       request.method === 'GET'
     ) {
-      let edgeTtl = 180; // 180s default edge cache for pages and articles
-      let swr = 600;
+      let edgeTtl = 300; // 5 min default edge cache for pages and articles (matches 15m cron cadence)
+      let swr = 900;
       const normalizedPath = pathname.replace(/^\/(si|ta)(?=\/|$)/, '') || '/';
 
-      if (
+      if (response.status === 404) {
+        edgeTtl = 120;
+        swr = 300;
+      } else if (
+        pathname.startsWith('/_next/static/') ||
+        pathname.startsWith('/images/') ||
+        pathname === '/favicon.ico' ||
+        pathname === '/icon.svg' ||
+        pathname === '/apple-icon.png'
+      ) {
+        edgeTtl = 86400 * 30;
+        swr = 86400;
+      } else if (
         pathname.startsWith('/api/rates') ||
         pathname === '/sitemap.xml' ||
         pathname === '/news-sitemap.xml' ||
+        pathname === '/rss.xml' ||
         pathname === '/feed.xml' ||
         pathname === '/robots.txt'
       ) {
         edgeTtl = 900;
         swr = 1800;
-      } else if (pathname.startsWith('/_next/static/') || pathname.startsWith('/images/')) {
-        edgeTtl = 86400 * 7;
-        swr = 86400;
       } else if (
-        normalizedPath.startsWith('/utility/') ||
-        normalizedPath.startsWith('/markets/') ||
         normalizedPath.startsWith('/guides') ||
         normalizedPath.startsWith('/calculators/') ||
-        normalizedPath.startsWith('/powercut') ||
         normalizedPath.startsWith('/about') ||
         normalizedPath.startsWith('/contact') ||
         normalizedPath.startsWith('/privacy') ||
         normalizedPath.startsWith('/terms')
       ) {
-        edgeTtl = 300;
-        swr = 900;
-      } else if (pathname.startsWith('/api/news')) {
+        edgeTtl = 3600;
+        swr = 86400;
+      } else if (
+        normalizedPath.startsWith('/utility/') ||
+        normalizedPath.startsWith('/markets/') ||
+        normalizedPath.startsWith('/powercut')
+      ) {
+        edgeTtl = 600;
+        swr = 1800;
+      } else if (pathname.startsWith('/api/news') || pathname.startsWith('/api/metrics')) {
+        edgeTtl = 120;
+        swr = 300;
+      } else if (pathname.startsWith('/api/reactions')) {
         edgeTtl = 60;
-        swr = 120;
+        swr = 180;
       }
 
       const cacheHeaders = new Headers(response.headers);
+      // Avoid fragmenting public CDN HTML cache by next-router-state-tree across origin pages
+      if (!isRsc && !isPrefetch && !isSegmentPrefetch) {
+        cacheHeaders.set('Vary', 'rsc, next-router-prefetch, next-router-segment-prefetch');
+      }
       cacheHeaders.set(
         'Cache-Control',
-        `public, max-age=${Math.min(30, edgeTtl)}, s-maxage=${edgeTtl}, stale-while-revalidate=${swr}`
+        `public, max-age=${Math.min(60, edgeTtl)}, s-maxage=${edgeTtl}, stale-while-revalidate=${swr}`
       );
       cacheHeaders.set('X-Edge-Cache', 'MISS');
 
       const responseToCache = new Response(response.clone().body, {
         status: response.status,
         statusText: response.statusText,
-        headers: cacheHeaders
+        headers: cacheHeaders,
       });
 
       ctx.waitUntil(
@@ -139,7 +187,7 @@ export default {
       return new Response(response.body, {
         status: response.status,
         statusText: response.statusText,
-        headers: cacheHeaders
+        headers: cacheHeaders,
       });
     }
 

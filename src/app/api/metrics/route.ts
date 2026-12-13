@@ -21,10 +21,17 @@ export async function GET(request: NextRequest) {
     const items = idList.map((id) => ({ id }));
     const metrics = await getBatchArticleMetrics(items);
 
-    return NextResponse.json({
-      success: true,
-      metrics
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        metrics,
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, max-age=30, s-maxage=120, stale-while-revalidate=300',
+        },
+      }
+    );
   } catch (error) {
     console.error('Error fetching article metrics:', error);
     return NextResponse.json({ success: false, metrics: {} }, { status: 500 });

@@ -186,13 +186,13 @@ export const ArticleViewContainer: React.FC<ArticleViewContainerProps> = ({
             <span className="font-bold text-[var(--text-main)]">LANKA DISPATCH</span> · Sri Lanka Digital Intelligence Desk
           </div>
           <div className="flex items-center gap-6">
-            <Link href="/about" className="hover:text-[var(--text-main)] transition-colors">
+            <Link href="/about" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
               About
             </Link>
-            <Link href="/privacy" className="hover:text-[var(--text-main)] transition-colors">
+            <Link href="/privacy" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
               Privacy Policy
             </Link>
-            <Link href="/terms" className="hover:text-[var(--text-main)] transition-colors">
+            <Link href="/terms" prefetch={false} className="hover:text-[var(--text-main)] transition-colors">
               Terms of Service
             </Link>
           </div>
