@@ -1,31 +1,70 @@
 import openNextWorker from './.open-next/worker.js';
 export * from './.open-next/worker.js';
 
+const BLOCKED_SCRAPER_UA_RE =
+  /ClaudeBot|anthropic-ai|KeenableBot|Reflectionbot|Bytespider|CCBot|meta-webindexer|AhrefsBot|ExaSearchBot|SemrushBot|MJ12bot|DotBot|GPTBot|ShapBot|BuiltWith|\bcurl\/|\bwget\/|python-requests|python-urllib|httpx\/|aiohttp\/|go-http-client|scrapy|libwww-perl|nuclei|nikto|sqlmap|zgrab|masscan/i;
+
+const SCANNER_PREFIX_RE =
+  /^\/(?:wp-admin|wp-content|wp-includes|wp-login|wp-json|wp-config|wordpress|vendor\/composer|actuator|phpmyadmin|pma|mysql|adminer|cgi-bin|reconx-[a-z0-9]+|backup|logs)(?:\/|$)/i;
+
+const SCANNER_EXACT_RE =
+  /^\/(?:env\.js|config\.js|serviceaccount\.json|server-info(?:\.php)?|phpinfo(?:\.php)?)$/i;
+
+const SCANNER_EXT_RE =
+  /\.(?:php\d*|phtml|phar|asp|aspx|jsp|jspx|cgi|pl|sh|bash|bat|cmd|sql|sqlite|sqlite3|db|mdb|env|ini|conf|cfg|yml|yaml|toml|tfstate|tf|bak|old|orig|save|swp|swo|log|map|htaccess|htpasswd)(?:$|\/)/i;
+
+/**
+ * Returns true for automated exploit/dotfile/secret probes so we can return a
+ * zero-SSR 404 at the edge without touching Next.js or D1.
+ */
+function isScannerProbePath(pathname) {
+  let lower;
+  try {
+    lower = decodeURIComponent(pathname).toLowerCase();
+  } catch {
+    lower = pathname.toLowerCase();
+  }
+  if (lower.startsWith('/_next/') || lower.startsWith('/.well-known/')) {
+    return false;
+  }
+  // Hidden dotfiles/dotdirs (e.g. /.env, /.git/HEAD, /public/.git, /.npmrc, /.kube/config)
+  if (/(?:^|\/)\.[^/]+/.test(lower) || /\/[^/]*\.git(?:\/|$)/.test(lower)) {
+    return true;
+  }
+  return SCANNER_PREFIX_RE.test(lower) || SCANNER_EXACT_RE.test(lower) || SCANNER_EXT_RE.test(lower);
+}
+
 export default {
   async fetch(request, env, ctx) {
-    // 1. Fast-path: Only cache GET and HEAD requests
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return openNextWorker.fetch(request, env, ctx);
-    }
-
     const url = new URL(request.url);
     const pathname = url.pathname;
     const ua = request.headers.get('user-agent') || '';
 
-    // 1.5 Block aggressive non-search AI/SEO scrapers & empty-UA bots before SSR runs (always keep robots.txt readable)
-    const isBlockedScraper =
-      !ua.trim() ||
-      /ClaudeBot|anthropic-ai|KeenableBot|Reflectionbot|Bytespider|CCBot|meta-webindexer|AhrefsBot|ExaSearchBot|SemrushBot|MJ12bot|DotBot/i.test(
-        ua
-      );
-    if (pathname !== '/robots.txt' && isBlockedScraper) {
-      return new Response('Forbidden by robots.txt policy', {
-        status: 403,
+    // 0. Block automated exploit/scanner probes & non-search AI/CLI scrapers at the edge (~0.2-1ms CPU)
+    if (isScannerProbePath(pathname)) {
+      return new Response('Not Found', {
+        status: 404,
         headers: {
           'Content-Type': 'text/plain; charset=utf-8',
           'Cache-Control': 'public, max-age=86400',
         },
       });
+    }
+
+    const isBlockedScraper = !ua.trim() || BLOCKED_SCRAPER_UA_RE.test(ua);
+    if (pathname !== '/robots.txt' && isBlockedScraper) {
+      return new Response('Forbidden by robots.txt policy', {
+        status: 403,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+
+    // 1. Fast-path: Only cache GET and HEAD requests
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return openNextWorker.fetch(request, env, ctx);
     }
 
     // 2. Bypass cache for AI generation, internal cron, and authenticated requests
